@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Document</title>
+</head>
+
+<body>
+    <input type="file" name="" id="fi"><br>
+    <button id="renderBtn" disabled>Start</button>
+    <p id="statusP">No video</p>
+    <!-- <canvas id="canvas"></canvas><br> -->
+    <canvas id="resultCanvas"></canvas><br>
+    <button onclick="saveFrame()">Download</button>
+
+    <script>
+        const worker = new Worker('./worker.js', {
+            type: 'module'
+        });
+
+        const canvas = document.getElementById('canvas');
+        const offscreenCanvas = canvas.transferControlToOffscreen();
+
+        let resultCtx = resultCanvas.getContext('2d');
+
+        worker.postMessage({
+            type: 'INIT',
+            canvas: offscreenCanvas
+        }, [offscreenCanvas]);
+
+        console.log(1)
+        let selectedFile = null;
+        fi.onchange = () => {
+            if (fi.files[0]) {
+                selectedFile = fi.files[0];
+                originalFilename = fi.files[0].name;
+                renderBtn.disabled = false;
+                statusP.textContent = "Video loaded";
+            }
+        };
+
+        renderBtn.addEventListener('click', async () => {
+            renderBtn.disabled = true;
+            statusP.textContent = "Reading file...";
+            if (/video/i.test(selectedFile.type)) {
+                const fileReader = new FileReader();
+                fileReader.readAsArrayBuffer(selectedFile);
+                fileReader.onload = () => {
+                    const arrayBuffer = fileReader.result;
+                    statusP.textContent = "Sending data to Worker thread...";
+
+                    // Transfer both the file bytes and the canvas context to the worker thread
+                    worker.postMessage({
+                        type: 'START_RENDER',
+                        fileBuffer: arrayBuffer
+                    }, [arrayBuffer]);
+                }
+            };
+        });
+
+        // Listen for progress updates or the final download from the worker
+        worker.onmessage = (e) => {
+            const { type, current, total, imageData, chunkArray, fps_i, fps_s, fps_m } = e.data;
+            if (type === 'PROGRESS') {
+                statusP.textContent = `Processing Frame: ${current} / ${total} (${current / total * 100}%). Instant FPS: ${fps_i}, FPS: ${fps_s}, FPS (minute): ${fps_m}`;
+            } else if (type === 'COMPLETE') {
+                statusP.textContent = "Finished";
+                resultCanvas.width = imageData.width;
+                resultCanvas.height = imageData.height;
+                resultCtx.putImageData(imageData, 0, 0);
+                renderBtn.disabled = false;
+            }
+        };
+        function saveFrame() {
+            let dataURL = resultCanvas.toDataURL("image/png", 1.0);
+            downloadImage(dataURL, `average${Number(new Date())}.png`);
+        }
+        // Save | Download image
+        function downloadImage(data, filename = 'untitled.png') {
+            var a = document.createElement('a');
+            a.href = data;
+            a.download = filename;
+            a.click();
+        }
+
+
+    </script>
+</body>
+
+</html>

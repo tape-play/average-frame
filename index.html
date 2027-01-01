@@ -22,11 +22,6 @@
         
         let resultCtx = resultCanvas.getContext('2d');
 
-        worker.postMessage({
-            type: 'INIT',
-            canvas: offscreenCanvas
-        }, [offscreenCanvas]);
-
         console.log(1)
         let selectedFile = null;
         fi.onchange = () => {

@@ -19,10 +19,7 @@
         const worker = new Worker('./worker.js', {
             type: 'module'
         });
-
-        const canvas = document.getElementById('canvas');
-        const offscreenCanvas = canvas.transferControlToOffscreen();
-
+        
         let resultCtx = resultCanvas.getContext('2d');
 
         worker.postMessage({

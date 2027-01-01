@@ -15,7 +15,7 @@
     <canvas id="resultCanvas"></canvas><br>
     <button onclick="saveFrame()">Download</button>
 
-    <script>
+    <script>window.onerror = (e)=>{alert(e)};
         const worker = new Worker('./worker.js', {
             type: 'module'
         });
